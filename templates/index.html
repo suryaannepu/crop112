@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Irrigation System</title>
+  <script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+  <style>
+    :root {
+      --primary: #2e7d32;
+      --primary-light: #4caf50;
+      --primary-dark: #1b5e20;
+      --secondary: #689f38;
+      --accent: #8bc34a;
+      --light: #f1f8e9;
+      --dark: #1b5e20;
+      --gray: #616161;
+      --light-gray: #e8f5e9;
+      --border-radius: 12px;
+      --box-shadow: 0 8px 25px rgba(46, 125, 50, 0.15);
+      --transition: all 0.3s ease;
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #f1f8e9 0%, #e8f5e9 100%);
+      color: var(--dark);
+      line-height: 1.6;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+      padding: 20px;
+    }
+    
+    h1 {
+      font-size: 2.5rem;
+      color: var(--primary-dark);
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+    
+    .subtitle {
+      color: var(--gray);
+      font-size: 1.1rem;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 25px;
+    }
+    
+    @media (max-width: 900px) {
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    .card {
+      background: white;
+      border-radius: var(--border-radius);
+      box-shadow: var(--box-shadow);
+      overflow: hidden;
+      margin-bottom: 25px;
+      transition: var(--transition);
+    }
+    
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 35px rgba(46, 125, 50, 0.2);
+    }
+    
+    .card-header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      color: white;
+      padding: 18px 25px;
+      font-size: 1.25rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    
+    .card-body {
+      padding: 25px;
+    }
+    
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    
+    .form-group {
+      margin-bottom: 15px;
+    }
+    
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: var(--dark);
+    }
+    
+    input, select, textarea {
+      width: 100%;
+      padding: 14px;
+      border: 1px solid #c8e6c9;
+      border-radius: 8px;
+      font-size: 16px;
+      transition: var(--transition);
+      background-color: var(--light);
+    }
+    
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.2);
+    }
+    
+    button {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      width: 100%;
+      margin-top: 10px;
+    }
+    
+    button:hover {
+      background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary) 100%);
+      transform: translateY(-2px);
+    }
+    
+    .water-highlight {
+      text-align: center;
+      padding: 25px;
+      background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+      border-radius: var(--border-radius);
+      margin-bottom: 25px;
+      border-left: 5px solid var(--secondary);
+    }
+    
+    .water-amount {
+      font-size: 3.5rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin: 10px 0;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .water-label {
+      font-size: 1.2rem;
+      color: var(--dark);
+      font-weight: 600;
+    }
+    
+    .suggestions-container {
+      margin-top: 20px;
+    }
+    
+    .suggestion-item {
+      display: flex;
+      align-items: flex-start;
+      margin-bottom: 15px;
+      padding: 15px;
+      background: var(--light);
+      border-radius: 8px;
+      transition: var(--transition);
+    }
+    
+    .suggestion-item:hover {
+      background: #d7ecc3;
+      transform: translateX(5px);
+    }
+    
+    .bullet {
+      display: inline-block;
+      width: 24px;
+      height: 24px;
+      background: var(--primary);
+      color: white;
+      border-radius: 50%;
+      text-align: center;
+      line-height: 24px;
+      margin-right: 15px;
+      flex-shrink: 0;
+      font-weight: bold;
+    }
+    
+    .suggestion-text {
+      flex: 1;
+    }
+    
+    .suggestion-title {
+      font-weight: 600;
+      color: var(--primary-dark);
+      margin-bottom: 5px;
+    }
+    
+    .timestamp {
+      text-align: center;
+      color: var(--gray);
+      font-size: 0.9rem;
+      margin-top: 20px;
+      padding: 10px;
+    }
+    
+    .status-indicator {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 8px;
+    }
+    
+    .status-low {
+      background-color: #f44336;
+    }
+    
+    .status-optimal {
+      background-color: #4caf50;
+    }
+    
+    .status-high {
+      background-color: #ff9800;
+    }
+    
+    .sensor-data {
+      background: var(--light);
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 15px;
+      font-family: monospace;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    
+    .sensor-value {
+      font-weight: bold;
+      color: var(--primary-dark);
+    }
+    
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: white;
+      padding: 15px 20px;
+      border-radius: 8px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+      border-left: 4px solid var(--primary);
+      transform: translateX(100%);
+      transition: transform 0.3s ease;
+      z-index: 1000;
+      max-width: 350px;
+    }
+    
+    .notification.show {
+      transform: translateX(0);
+    }
+    
+    .notification-title {
+      font-weight: bold;
+      margin-bottom: 5px;
+      color: var(--primary-dark);
+    }
+    
+    .use-sensor-btn {
+      background: var(--primary-light);
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    
+    .sensor-status {
+      display: flex;
+      align-items: center;
+      font-size: 14px;
+    }
+    
+    .sensor-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 8px;
+    }
+    
+    .sensor-connected {
+      background-color: #4caf50;
+    }
+    
+    .sensor-disconnected {
+      background-color: #f44336;
+    }
+    
+    @media (max-width: 768px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      h1 {
+        font-size: 2rem;
+      }
+      
+      .water-amount {
+        font-size: 2.5rem;
+      }
+      
+      .sensor-data {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Smart Irrigation System</h1>
+      <p class="subtitle">AI-powered irrigation recommendations for optimal plant growth and water conservation</p>
+    </header>
+    
+    <div class="dashboard">
+      <div class="card">
+        <div class="card-header">
+          <span>Input Parameters</span>
+          <div class="sensor-status">
+            <span class="sensor-dot sensor-disconnected" id="sensor-status-dot"></span>
+            <span id="sensor-status-text">No sensor data</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <form id="irrigation-form">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="crop_name">Crop Name</label>
+                <input type="text" id="crop_name" required placeholder="e.g., Tomato, Corn, Wheat">
+              </div>
+              
+              <div class="form-group">
+                <label for="soil_type">Soil Type</label>
+                <select id="soil_type" required>
+                  <option value="">Select Soil Type</option>
+                  <option value="sandy">Sandy</option>
+                  <option value="clay">Clay</option>
+                  <option value="loamy">Loamy</option>
+                  <option value="silt">Silt</option>
+                </select>
+              </div>
+              
+              <div class="form-group">
+                <label for="plant_stage">Plant Stage</label>
+                <select id="plant_stage" required>
+                  <option value="">Select Plant Stage</option>
+                  <option value="seedling">Seedling</option>
+                  <option value="vegetative">Vegetative</option>
+                  <option value="flowering">Flowering</option>
+                  <option value="fruiting">Fruiting</option>
+                  <option value="mature">Mature</option>
+                </select>
+              </div>
+              
+              <div class="form-group">
+                <label for="moisture_level">Soil Moisture (%)</label>
+                <input type="number" id="moisture_level" placeholder="Enter moisture level" min="0" max="100">
+              </div>
+              
+              <div class="form-group">
+                <label for="temperature">Temperature (°C)</label>
+                <input type="number" id="temperature" placeholder="Enter temperature">
+              </div>
+              
+              <div class="form-group">
+                <label for="humidity">Humidity (%)</label>
+                <input type="number" id="humidity" placeholder="Enter humidity" min="0" max="100">
+              </div>
+              
+              <div class="form-group">
+                <label for="rain_forecast">Rain Forecast</label>
+                <select id="rain_forecast">
+                  <option value="No">No</option>
+                  <option value="Yes">Yes</option>
+                </select>
+              </div>
+              
+              <div class="form-group">
+                <label for="other_conditions">Other Conditions</label>
+                <textarea id="other_conditions" rows="2" placeholder="e.g., drought, pests, salinity, wind conditions"></textarea>
+              </div>
+            </div>
+            
+            <button type="submit">Get Irrigation Recommendation</button>
+          </form>
+        </div>
+      </div>
+      
+      <div class="card">
+        <div class="card-header">
+          Live Sensor Data
+        </div>
+        <div class="card-body">
+          <div id="sensor-readings">
+            <p>Waiting for sensor data...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div id="result" style="display: none;">
+      <div class="water-highlight">
+        <div class="water-label">Recommended Water Amount</div>
+        <div class="water-amount" id="water-amount">0 mL</div>
+        <div id="moisture-analysis">Moisture level analysis will appear here</div>
+      </div>
+      
+      <div class="card">
+        <div class="card-header">
+          AI Recommendations
+        </div>
+        <div class="card-body">
+          <div class="suggestions-container" id="suggestions-list">
+            <!-- Suggestions will be inserted here -->
+          </div>
+        </div>
+      </div>
+      
+      <div class="timestamp" id="result-timestamp"></div>
+    </div>
+  </div>
+
+  <div class="notification" id="sensor-notification">
+    <div class="notification-title">New Sensor Data Received</div>
+    <div id="notification-content"></div>
+    <button class="use-sensor-btn" id="use-sensor-data">Use This Data</button>
+  </div>
+
+  <script>
+    // Connect to SocketIO
+    const socket = io();
+    let lastSensorData = null;
+    
+    // Update sensor status
+    function updateSensorStatus(connected) {
+      const statusDot = document.getElementById('sensor-status-dot');
+      const statusText = document.getElementById('sensor-status-text');
+      
+      if (connected) {
+        statusDot.className = 'sensor-dot sensor-connected';
+        statusText.textContent = 'Sensor connected';
+      } else {
+        statusDot.className = 'sensor-dot sensor-disconnected';
+        statusText.textContent = 'No sensor data';
+      }
+    }
+    
+    // Handle sensor updates
+    socket.on('sensor_update', function(data) {
+      console.log('Sensor data received:', data);
+      lastSensorData = data.data;
+      updateSensorStatus(true);
+      
+      // Update sensor readings display
+      const sensorReadings = document.getElementById('sensor-readings');
+      sensorReadings.innerHTML = `
+        <div class="sensor-data">
+          <div>Temperature: <span class="sensor-value">${data.data.temperature}°C</span></div>
+          <div>Humidity: <span class="sensor-value">${data.data.humidity}%</span></div>
+          <div>Soil Moisture: <span class="sensor-value">${data.data.moisture_level}%</span></div>
+          <div>Rain Forecast: <span class="sensor-value">${data.data.rain_forecast}</span></div>
+          <div>Last Update: <span class="sensor-value">${data.timestamp}</span></div>
+        </div>
+        <button class="use-sensor-btn" onclick="useSensorData()" style="margin-top: 15px; width: 100%">
+          Use This Sensor Data
+        </button>
+      `;
+      
+      // Show notification
+      showNotification(data);
+    });
+    
+    // Show notification for new sensor data
+    function showNotification(data) {
+      const notification = document.getElementById('sensor-notification');
+      const content = document.getElementById('notification-content');
+      
+      content.innerHTML = `
+        Temperature: ${data.data.temperature}°C, 
+        Moisture: ${data.data.moisture_level}%,
+        Humidity: ${data.data.humidity}%
+      `;
+      
+      notification.classList.add('show');
+      
+      // Auto hide after 5 seconds
+      setTimeout(() => {
+        notification.classList.remove('show');
+      }, 5000);
+    }
+    
+    // Use sensor data in form
+    function useSensorData() {
+      if (!lastSensorData) return;
+      
+      document.getElementById('temperature').value = lastSensorData.temperature;
+      document.getElementById('humidity').value = lastSensorData.humidity;
+      document.getElementById('moisture_level').value = lastSensorData.moisture_level;
+      document.getElementById('rain_forecast').value = lastSensorData.rain_forecast;
+      
+      // Hide notification
+      document.getElementById('sensor-notification').classList.remove('show');
+      
+      // Show a quick confirmation
+      alert('Sensor data has been applied to the form!');
+    }
+    
+    // Set up the use sensor button
+    document.getElementById('use-sensor-data').addEventListener('click', useSensorData);
+    
+    // Form submission
+    document.getElementById('irrigation-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      const formData = {
+        crop_name: document.getElementById('crop_name').value,
+        soil_type: document.getElementById('soil_type').value,
+        plant_stage: document.getElementById('plant_stage').value,
+        moisture_level: document.getElementById('moisture_level').value || 50,
+        temperature: document.getElementById('temperature').value || 25,
+        humidity: document.getElementById('humidity').value || 50,
+        rain_forecast: document.getElementById('rain_forecast').value,
+        other_conditions: document.getElementById('other_conditions').value || 'Normal'
+      };
+      
+      try {
+        const response = await fetch('/predict-water', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(formData)
+        });
+        
+        if (!response.ok) {
+          throw new Error('Network response was not ok');
+        }
+        
+        const data = await response.json();
+        
+        // Display results
+        document.getElementById('water-amount').textContent = data.predicted_water_ml + ' mL';
+        document.getElementById('moisture-analysis').textContent = data.moisture_analysis;
+        
+        // Update status indicator based on moisture level
+        const statusIndicator = document.querySelector('.status-indicator');
+        if (data.water_deficit > 0) {
+          statusIndicator.className = 'status-indicator status-low';
+        } else if (data.water_deficit < 0) {
+          statusIndicator.className = 'status-indicator status-high';
+        } else {
+          statusIndicator.className = 'status-indicator status-optimal';
+        }
+        
+        // Display suggestions with bullet points
+        const suggestionsList = document.getElementById('suggestions-list');
+        suggestionsList.innerHTML = '';
+        
+        if (data.suggestions && data.suggestions.length > 0) {
+          data.suggestions.forEach((suggestion, index) => {
+            const suggestionItem = document.createElement('div');
+            suggestionItem.className = 'suggestion-item';
+            
+            // Extract title and content if the suggestion follows "Title: content" pattern
+            let title = '';
+            let content = suggestion;
+            
+            const colonIndex = suggestion.indexOf(':');
+            if (colonIndex !== -1) {
+              title = suggestion.substring(0, colonIndex).trim();
+              content = suggestion.substring(colonIndex + 1).trim();
+            }
+            
+            suggestionItem.innerHTML = `
+              <div class="bullet">${index + 1}</div>
+              <div class="suggestion-text">
+                ${title ? `<div class="suggestion-title">${title}</div>` : ''}
+                <div>${content}</div>
+              </div>
+            `;
+            
+            suggestionsList.appendChild(suggestionItem);
+          });
+        } else {
+          suggestionsList.innerHTML = '<p>No specific recommendations available.</p>';
+        }
+        
+        // Show timestamp
+        document.getElementById('result-timestamp').textContent = 
+          `Last updated: ${data.last_updated || new Date().toLocaleString()}`;
+        
+        // Show result section
+        document.getElementById('result').style.display = 'block';
+        
+        // Scroll to results
+        document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+        
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Error getting recommendations. Please try again.');
+      }
+    });
+    
+    // Initial sensor status
+    updateSensorStatus(false);
+    
+    // Try to get initial sensor data
+    fetch('/latest-sensor-data')
+      .then(response => response.json())
+      .then(data => {
+        if (data.sensor_data && Object.keys(data.sensor_data).length > 0) {
+          lastSensorData = data.sensor_data;
+          updateSensorStatus(true);
+          
+          const sensorReadings = document.getElementById('sensor-readings');
+          sensorReadings.innerHTML = `
+            <div class="sensor-data">
+              <div>Temperature: <span class="sensor-value">${data.sensor_data.temperature || 'N/A'}°C</span></div>
+              <div>Humidity: <span class="sensor-value">${data.sensor_data.humidity || 'N/A'}%</span></div>
+              <div>Soil Moisture: <span class="sensor-value">${data.sensor_data.moisture_level || 'N/A'}%</span></div>
+              <div>Rain Forecast: <span class="sensor-value">${data.sensor_data.rain_forecast || 'N/A'}</span></div>
+              <div>Last Update: <span class="sensor-value">${data.last_update || 'N/A'}</span></div>
+            </div>
+            <button class="use-sensor-btn" onclick="useSensorData()" style="margin-top: 15px; width: 100%">
+              Use This Sensor Data
+            </button>
+          `;
+        }
+      })
+      .catch(error => {
+        console.log('No initial sensor data available');
+      });
+  </script>
+</body>
+</html>
